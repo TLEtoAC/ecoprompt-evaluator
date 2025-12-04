@@ -1,0 +1,64 @@
+import React from 'react';
+import { FileText, Zap } from 'lucide-react';
+
+const TwoColumnView = ({ data }) => {
+  if (!data) return null;
+
+  const { original_prompt, compressed_prompt, original_response, compressed_response } = data;
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-7xl mx-auto mb-8">
+      {/* Original Column */}
+      <div className="flex flex-col gap-4">
+        <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm h-full">
+          <div className="flex items-center gap-2 mb-4 text-gray-700 font-semibold border-b border-gray-100 pb-2">
+            <FileText className="w-5 h-5" />
+            <h3>Original Request</h3>
+          </div>
+          
+          <div className="mb-6">
+            <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Prompt</h4>
+            <div className="bg-gray-50 p-4 rounded-lg text-sm text-gray-800 whitespace-pre-wrap font-mono">
+              {original_prompt}
+            </div>
+          </div>
+
+          <div>
+            <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Response</h4>
+            <div className="prose prose-sm max-w-none text-gray-600">
+              {original_response}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Compressed Column */}
+      <div className="flex flex-col gap-4">
+        <div className="bg-white rounded-xl border border-teal-100 p-6 shadow-sm h-full relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-1 h-full bg-teal-500" />
+          
+          <div className="flex items-center gap-2 mb-4 text-teal-700 font-semibold border-b border-teal-50 pb-2">
+            <Zap className="w-5 h-5" />
+            <h3>Compressed Request</h3>
+          </div>
+          
+          <div className="mb-6">
+            <h4 className="text-xs font-bold text-teal-400 uppercase tracking-wider mb-2">Prompt</h4>
+            <div className="bg-teal-50/50 p-4 rounded-lg text-sm text-gray-800 whitespace-pre-wrap font-mono border border-teal-100">
+              {compressed_prompt}
+            </div>
+          </div>
+
+          <div>
+            <h4 className="text-xs font-bold text-teal-400 uppercase tracking-wider mb-2">Response</h4>
+            <div className="prose prose-sm max-w-none text-gray-600">
+              {compressed_response}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default TwoColumnView;
