@@ -14,6 +14,13 @@ except ImportError:
     print("Error: Could not import from compress_prompt.py. Make sure it is in the same directory.")
     sys.exit(1)
 
+# Import the new LLM Router
+try:
+    from llm_router import route_and_generate
+except ImportError:
+    print("Error: Could not import from llm_router.py.")
+    sys.exit(1)
+
 load_dotenv()
 
 app = FastAPI()
@@ -42,8 +49,8 @@ async def evaluate_prompt(request: PromptRequest):
         compression_result = compress_text(prompt, verbose=False)
         compressed_text = compression_result['compressed_prompt']
 
-        # 2. Generate Original Response
-        print("Generating original response...")
+        # 2. Generate Original Response (Gemini)
+        print("Generating original response (Gemini)...")
         response_obj_original = generate_gemini_response(prompt)
         if not response_obj_original:
             raise HTTPException(status_code=500, detail="Failed to generate original response")
@@ -52,14 +59,26 @@ async def evaluate_prompt(request: PromptRequest):
         impact_original = get_impact(response_obj_original)
         print(f"DEBUG: impact_original = {impact_original}")
 
-        # 3. Generate Compressed Response
-        print("Generating compressed response...")
-        response_obj_compressed = generate_gemini_response(compressed_text)
-        if not response_obj_compressed:
-             raise HTTPException(status_code=500, detail="Failed to generate compressed response")
-
-        response_compressed = response_obj_compressed.text
-        impact_compressed = get_impact(response_obj_compressed)
+        # 3. Generate Compressed Response (Auto-Routed)
+        print("Generating compressed response (Auto-Routed)...")
+        # Route the COMPRESSED prompt
+        response_compressed, router_metadata = route_and_generate(compressed_text)
+        
+        # We need to estimate impact for the routed model. 
+        # Since route_and_generate returns text, we might not have full impact data for Groq.
+        # For now, we'll use a placeholder or try to estimate if possible, 
+        # but the original code expected a Gemini response object for get_impact.
+        # We will construct a minimal impact dict.
+        
+        impact_compressed = {
+            "energy_kwh": "N/A", # Hard to calculate for mixed providers without EcoLogits support for Groq
+            "carbon_kgco2eq": "N/A",
+            "input_tokens": len(compressed_text) // 4, # Rough estimate
+            "output_tokens": len(response_compressed) // 4, # Rough estimate
+            "provider": router_metadata['provider'],
+            "model": router_metadata['selected_model']
+        }
+        
         print(f"DEBUG: impact_compressed = {impact_compressed}")
 
         # 4. Judge
@@ -81,7 +100,8 @@ async def evaluate_prompt(request: PromptRequest):
                 "original_response": response_original,
                 "compressed_response": response_compressed,
                 "carbon_original": impact_original,
-                "carbon_compressed": impact_compressed
+                "carbon_compressed": impact_compressed,
+                "router_metadata": router_metadata
             },
             "judge": {
                 "explanation": f"Original: {explanation_original}\n\nCompressed: {explanation_compressed}",

@@ -39,8 +39,29 @@ const TwoColumnView = ({ data }) => {
           
           <div className="flex items-center gap-2 mb-4 text-teal-700 font-semibold border-b border-teal-50 pb-2">
             <Zap className="w-5 h-5" />
-            <h3>Compressed Request</h3>
+            <h3>Compressed Request (Auto-Routed)</h3>
           </div>
+
+          {data.router_metadata && (
+            <div className="mb-4 bg-teal-50 border border-teal-100 rounded-lg p-3 text-xs">
+              <div className="flex justify-between items-center mb-1">
+                <span className="text-teal-600 font-medium">Complexity:</span>
+                <span className={`font-bold px-2 py-0.5 rounded ${
+                  data.router_metadata.complexity_level === 'HIGH' ? 'bg-red-100 text-red-700' :
+                  data.router_metadata.complexity_level === 'MEDIUM' ? 'bg-yellow-100 text-yellow-700' :
+                  'bg-green-100 text-green-700'
+                }`}>
+                  {data.router_metadata.complexity_level} ({data.router_metadata.complexity_score.toFixed(2)})
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-teal-600 font-medium">Model:</span>
+                <span className="text-gray-700 font-mono">
+                  {data.router_metadata.provider} / {data.router_metadata.selected_model}
+                </span>
+              </div>
+            </div>
+          )}
           
           <div className="mb-6">
             <h4 className="text-xs font-bold text-teal-400 uppercase tracking-wider mb-2">Prompt</h4>
