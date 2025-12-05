@@ -73,3 +73,16 @@ Carbon Savings: 0.000000 kgCO2eq
 Original Rating: 9/10
 Compressed Rating: 9/10
 ----------------------------------------
+[2025-12-05 20:52:24]
+Original Tokens: 197
+Compressed Tokens: 197
+Compression Rate: 1.0000
+Verdict: Skipped (Ratio <= 1)
+Nemo Output: 0.42563
+Decided LLM: gemini-2.5-flash
+Original Carbon: 0.029725966189494645 kgCO2eq
+Compressed Carbon: 0.004181875169695428 kgCO2eq
+Carbon Savings: 0.025544 kgCO2eq
+Original Rating: 9/10
+Compressed Rating: 10/10
+----------------------------------------

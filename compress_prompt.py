@@ -80,7 +80,7 @@ def get_impact(response):
 
     return {
         "energy_kwh": extract_value(energy),
-        "carbon_gco2eq": extract_value(carbon),
+        "carbon_kgco2eq": extract_value(carbon),
         "input_tokens": getattr(response.usage_metadata, 'prompt_token_count', 'N/A') if hasattr(response, 'usage_metadata') else 'N/A',
         "output_tokens": getattr(response.usage_metadata, 'candidates_token_count', 'N/A') if hasattr(response, 'usage_metadata') else 'N/A',
     }
@@ -253,17 +253,17 @@ if __name__ == "__main__":
             from llm_router import route_and_generate
             response_compressed, router_metadata = route_and_generate(compressed_text)
             
-            # Estimate impact for routed model (since we don't get full impact obj from router yet)
-            # For now, we'll create a dummy impact object for logging consistency
-            impact_compressed = {
+            # Extract impact from router metadata
+            impact_compressed = router_metadata.get('impact', {
                 "energy_kwh": "N/A", 
-                "carbon_kgco2eq": "N/A",
-                "input_tokens": len(compressed_text) // 4,
-                "output_tokens": len(response_compressed) // 4
-            }
+                "carbon_kgco2eq": "N/A"
+            })
+            impact_compressed["input_tokens"] = len(compressed_text) // 4
+            impact_compressed["output_tokens"] = len(response_compressed) // 4
             
             print("Compressed Response generated.")
             print(f"Routed Model: {router_metadata['provider']} {router_metadata['selected_model']}")
+            print(f"Carbon: {impact_compressed['carbon_kgco2eq']} kgCO2eq")
             print(f"\n[Compressed Response]:\n{response_compressed}\n")
             
         except ImportError:

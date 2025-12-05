@@ -64,20 +64,20 @@ async def evaluate_prompt(request: PromptRequest):
         # Route the COMPRESSED prompt
         response_compressed, router_metadata = route_and_generate(compressed_text)
         
-        # We need to estimate impact for the routed model. 
-        # Since route_and_generate returns text, we might not have full impact data for Groq.
-        # For now, we'll use a placeholder or try to estimate if possible, 
-        # but the original code expected a Gemini response object for get_impact.
-        # We will construct a minimal impact dict.
+        # Extract impact from router metadata
+        impact_compressed = router_metadata.get('impact', {
+            "energy_kwh": "N/A",
+            "carbon_kgco2eq": "N/A"
+        })
         
-        impact_compressed = {
-            "energy_kwh": "N/A", # Hard to calculate for mixed providers without EcoLogits support for Groq
-            "carbon_kgco2eq": "N/A",
-            "input_tokens": len(compressed_text) // 4, # Rough estimate
-            "output_tokens": len(response_compressed) // 4, # Rough estimate
-            "provider": router_metadata['provider'],
-            "model": router_metadata['selected_model']
-        }
+        # Add token counts if not present (EcoLogits might not provide them directly in the simplified dict)
+        # But we can estimate or check if they are in the full response object inside router if we passed it back
+        # For now, let's keep the estimate for tokens or rely on what we have.
+        # Actually, let's just add the token counts to the impact dict for display consistency
+        impact_compressed["input_tokens"] = len(compressed_text) // 4 # Rough estimate
+        impact_compressed["output_tokens"] = len(response_compressed) // 4 # Rough estimate
+        impact_compressed["provider"] = router_metadata['provider']
+        impact_compressed["model"] = router_metadata['selected_model']
         
         print(f"DEBUG: impact_compressed = {impact_compressed}")
 
