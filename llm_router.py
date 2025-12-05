@@ -1,6 +1,6 @@
 import os
-import google.generativeai as genai
-from groq import Groq
+from google import genai
+from ecologits import EcoLogits
 from dotenv import load_dotenv
 import sys
 
@@ -17,9 +17,12 @@ except ImportError:
 
 load_dotenv()
 
+# Initialize EcoLogits
+EcoLogits.init(providers=['google_genai'])
+
 # Initialize API Clients
-genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
-groq_client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+# genai.configure(api_key=os.getenv("GEMINI_API_KEY")) # Old SDK
+gemini_client = genai.Client(api_key=os.getenv("GEMINI_API_KEY")) # New SDK
 
 # Load the Nemocurator model globally to avoid reloading on every request
 print("Loading Nemocurator model...")
@@ -40,30 +43,34 @@ def get_complexity_level(score):
     else:
         return "HIGH"
 
-def call_groq(model_name, prompt):
-    try:
-        completion = groq_client.chat.completions.create(
-            model=model_name,
-            messages=[
-                {"role": "user", "content": prompt}
-            ],
-            temperature=0.7,
-            max_tokens=1024,
-            top_p=1,
-            stream=False,
-            stop=None,
-        )
-        return completion.choices[0].message.content
-    except Exception as e:
-        return f"Error calling Groq ({model_name}): {str(e)}"
-
 def call_gemini(model_name, prompt):
     try:
-        model = genai.GenerativeModel(model_name)
-        response = model.generate_content(prompt)
-        return response.text
+        response = gemini_client.models.generate_content(
+            model=model_name,
+            contents=prompt
+        )
+        return response
     except Exception as e:
-        return f"Error calling Gemini ({model_name}): {str(e)}"
+        print(f"Error calling Gemini ({model_name}): {str(e)}")
+        return None
+
+def get_impact_from_response(response):
+    """Extracts EcoLogits impact information from Gemini response"""
+    if not response:
+        return {"energy_kwh": "N/A", "carbon_kgco2eq": "N/A"}
+
+    def extract_value(val):
+        if hasattr(val, 'min') and hasattr(val, 'max'):
+            return (val.min + val.max) / 2
+        return val
+
+    energy = response.impacts.energy.value if hasattr(response, 'impacts') else 'N/A'
+    carbon = response.impacts.gwp.value if hasattr(response, 'impacts') else 'N/A'
+
+    return {
+        "energy_kwh": extract_value(energy),
+        "carbon_kgco2eq": extract_value(carbon)
+    }
 
 def route_and_generate(prompt):
     """
@@ -84,26 +91,38 @@ def route_and_generate(prompt):
     # 2. Select Model
     selected_model = ""
     provider = ""
+    response_obj = None
+    response_text = ""
     
     if complexity_level == "LOW":
-        selected_model = "llama-3.1-8b-instant"
-        provider = "Groq"
-        response = call_groq(selected_model, prompt)
-    elif complexity_level == "MEDIUM":
-        selected_model = "llama-3.3-70b-versatile"
-        provider = "Groq"
-        response = call_groq(selected_model, prompt)
-    else: # HIGH
-        selected_model = "gemini-2.0-flash-exp" # Using flash as requested, verify model name
+        selected_model = "gemini-2.5-flash-lite"
         provider = "Gemini"
-        response = call_gemini(selected_model, prompt)
+        response_obj = call_gemini(selected_model, prompt)
+    elif complexity_level == "MEDIUM":
+        selected_model = "gemini-2.5-flash"
+        provider = "Gemini"
+        response_obj = call_gemini(selected_model, prompt)
+    else: # HIGH
+        selected_model = "gemini-2.5-pro"
+        provider = "Gemini"
+        response_obj = call_gemini(selected_model, prompt)
+
+    # Extract text and impact
+    impact_data = {"energy_kwh": "N/A", "carbon_kgco2eq": "N/A"}
+    
+    if response_obj:
+        response_text = response_obj.text
+        impact_data = get_impact_from_response(response_obj)
+    else:
+        response_text = "Error generating response."
 
     metadata = {
         "complexity_score": complexity_score,
         "complexity_level": complexity_level,
         "selected_model": selected_model,
         "provider": provider,
-        "analysis_details": {k: v[0] if isinstance(v, list) else v for k, v in analysis_result.items()} if 'analysis_result' in locals() else {}
+        "analysis_details": {k: v[0] if isinstance(v, list) else v for k, v in analysis_result.items()} if 'analysis_result' in locals() else {},
+        "impact": impact_data
     }
 
-    return response, metadata
+    return response_text, metadata

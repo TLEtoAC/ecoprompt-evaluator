@@ -31,7 +31,8 @@ def test_routing():
             prompt = "What is 2+2?"
             response, metadata = route_and_generate(prompt)
             print("Response received.")
-            print(f"Metadata: {metadata}")
+            print(f"Metadata Keys: {metadata.keys()}")
+            print(f"Analysis Details: {metadata.get('analysis_details')}")
             print(f"Response: {response[:50]}...")
         except Exception as e:
             print(f"Routing call failed: {e}")

@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 # Import your existing logic
 # Ensure compress_prompt.py is in the same directory or PYTHONPATH
 try:
-    from compress_prompt import compress_text, generate_gemini_response, get_groq_rating, get_impact
+    from compress_prompt import compress_text, generate_gemini_response, get_groq_rating, get_impact, log_details
 except ImportError:
     print("Error: Could not import from compress_prompt.py. Make sure it is in the same directory.")
     sys.exit(1)
@@ -64,20 +64,20 @@ async def evaluate_prompt(request: PromptRequest):
         # Route the COMPRESSED prompt
         response_compressed, router_metadata = route_and_generate(compressed_text)
         
-        # We need to estimate impact for the routed model. 
-        # Since route_and_generate returns text, we might not have full impact data for Groq.
-        # For now, we'll use a placeholder or try to estimate if possible, 
-        # but the original code expected a Gemini response object for get_impact.
-        # We will construct a minimal impact dict.
+        # Extract impact from router metadata
+        impact_compressed = router_metadata.get('impact', {
+            "energy_kwh": "N/A",
+            "carbon_kgco2eq": "N/A"
+        })
         
-        impact_compressed = {
-            "energy_kwh": "N/A", # Hard to calculate for mixed providers without EcoLogits support for Groq
-            "carbon_kgco2eq": "N/A",
-            "input_tokens": len(compressed_text) // 4, # Rough estimate
-            "output_tokens": len(response_compressed) // 4, # Rough estimate
-            "provider": router_metadata['provider'],
-            "model": router_metadata['selected_model']
-        }
+        # Add token counts if not present (EcoLogits might not provide them directly in the simplified dict)
+        # But we can estimate or check if they are in the full response object inside router if we passed it back
+        # For now, let's keep the estimate for tokens or rely on what we have.
+        # Actually, let's just add the token counts to the impact dict for display consistency
+        impact_compressed["input_tokens"] = len(compressed_text) // 4 # Rough estimate
+        impact_compressed["output_tokens"] = len(response_compressed) // 4 # Rough estimate
+        impact_compressed["provider"] = router_metadata['provider']
+        impact_compressed["model"] = router_metadata['selected_model']
         
         print(f"DEBUG: impact_compressed = {impact_compressed}")
 
@@ -93,7 +93,7 @@ async def evaluate_prompt(request: PromptRequest):
             winner = "compressed"
 
         # Construct Response
-        return {
+        response_data = {
             "display": {
                 "original_prompt": prompt,
                 "compressed_prompt": compressed_text,
@@ -113,6 +113,45 @@ async def evaluate_prompt(request: PromptRequest):
                 "notes": f"Compression Rate: {compression_result['rate']:.2f}, Origin Tokens: {compression_result['origin_tokens']}, Compressed Tokens: {compression_result['compressed_tokens']}"
             }
         }
+
+        # Calculate savings for logging
+        savings = 0.0
+        try:
+            orig_c = float(impact_original.get('carbon_kgco2eq', 0))
+            comp_c = float(impact_compressed.get('carbon_kgco2eq', 0))
+            savings = orig_c - comp_c
+        except:
+            pass
+
+        # Prepare logging details
+        nemo_output = router_metadata.get('complexity_score', 'N/A')
+        decided_llm = router_metadata.get('selected_model', 'N/A')
+        
+        # Determine verdict
+        if compression_result['rate'] >= 1.0:
+            compression_verdict = "Skipped (Ratio <= 1)"
+        else:
+            compression_verdict = "Compressed"
+
+        # Log details
+        try:
+            log_details(
+                compression_result['origin_tokens'],
+                compression_result['compressed_tokens'],
+                compression_result['rate'],
+                impact_original,
+                impact_compressed,
+                rating_original,
+                rating_compressed,
+                savings,
+                nemo_output=nemo_output,
+                decided_llm=decided_llm,
+                compression_verdict=compression_verdict
+            )
+        except Exception as log_err:
+            print(f"Logging failed: {log_err}")
+
+        return response_data
 
     except Exception as e:
         import traceback
