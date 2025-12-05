@@ -9,7 +9,7 @@ EcoLogits.init()
 
 # 2. Configure your API Key
 # Replace with your actual key or set it as an env variable
-os.environ["GOOGLE_API_KEY"] = "AIzaSyDdQJHdp1AhP4c5NVhyIVUjrvk31StLj6o"
+os.environ["GOOGLE_API_KEY"] = ""
 genai.configure(api_key=os.environ["GOOGLE_API_KEY"])
 
 # 3. Define the Test Parameters
