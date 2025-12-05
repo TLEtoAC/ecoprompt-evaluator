@@ -30,6 +30,18 @@ def compress_text(prompt, verbose=True):
     slope = 9.5 / 8000
     ratio = 2.5 + (token_count - 2000) * slope
     
+    if ratio < 1.0:
+        if verbose:
+            print(f"Token Count: {token_count}")
+            print(f"Calculated Ratio: {ratio:.2f} (< 1.0). Skipping compression.")
+        
+        return {
+            "compressed_prompt": prompt,
+            "rate": 1.0,
+            "origin_tokens": token_count,
+            "compressed_tokens": token_count,
+        }
+
     if ratio < 2.0:
         ratio = 2.0
     
@@ -68,7 +80,7 @@ def get_impact(response):
 
     return {
         "energy_kwh": extract_value(energy),
-        "carbon_kgco2eq": extract_value(carbon),
+        "carbon_gco2eq": extract_value(carbon),
         "input_tokens": getattr(response.usage_metadata, 'prompt_token_count', 'N/A') if hasattr(response, 'usage_metadata') else 'N/A',
         "output_tokens": getattr(response.usage_metadata, 'candidates_token_count', 'N/A') if hasattr(response, 'usage_metadata') else 'N/A',
     }
@@ -91,7 +103,7 @@ def generate_gemini_response(prompt):
     for attempt in range(max_retries):
         try:
             response = client.models.generate_content(
-                model='gemini-2.5-flash', 
+                model='gemini-2.5-pro', 
                 contents=prompt
             )
             return response
@@ -166,6 +178,42 @@ def get_groq_rating(question, answer):
     
     return 0, "Max retries reached"
 
+def log_details(original_tokens, compressed_tokens, rate, impact_original, impact_compressed, rating_original, rating_compressed, savings, nemo_output="N/A", decided_llm="N/A", compression_verdict="N/A"):
+    """Logs the details of the compression run to a file and terminal."""
+    import datetime
+    
+    timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    
+    log_entry = (
+        f"[{timestamp}]\n"
+        f"Original Tokens: {original_tokens}\n"
+        f"Compressed Tokens: {compressed_tokens}\n"
+        f"Compression Rate: {rate:.4f}\n"
+        f"Verdict: {compression_verdict}\n"
+        f"Nemo Output: {nemo_output}\n"
+        f"Decided LLM: {decided_llm}\n"
+        f"Original Carbon: {impact_original['carbon_kgco2eq']} kgCO2eq\n"
+        f"Compressed Carbon: {impact_compressed['carbon_kgco2eq']} kgCO2eq\n"
+        f"Carbon Savings: {savings:.6f} kgCO2eq\n"
+        f"Original Rating: {rating_original}/10\n"
+        f"Compressed Rating: {rating_compressed}/10\n"
+        f"{'-'*40}\n"
+    )
+    
+    # Print to terminal
+    print("\n" + "="*40)
+    print("LOG ENTRY")
+    print("="*40)
+    print(log_entry)
+    print("="*40 + "\n")
+    
+    try:
+        with open("compression_logs.txt", "a", encoding="utf-8") as f:
+            f.write(log_entry)
+        print(f"\n[System] Logged details to compression_logs.txt")
+    except Exception as e:
+        print(f"\n[System] Failed to log details: {e}")
+
 if __name__ == "__main__":
     if len(sys.argv) > 1:
         prompt = " ".join(sys.argv[1:])
@@ -199,18 +247,30 @@ if __name__ == "__main__":
             print("Failed to generate original response.")
             sys.exit(1)
 
-        # 3. Generate Response for COMPRESSED Prompt
-        print("\nGenerating response for COMPRESSED prompt...")
-        response_obj_compressed = generate_gemini_response(compressed_text)
-        if response_obj_compressed:
-            response_compressed = response_obj_compressed.text
-            impact_compressed = get_impact(response_obj_compressed)
+        # 3. Generate Response for COMPRESSED Prompt (Auto-Routed)
+        print("\nGenerating response for COMPRESSED prompt (Auto-Routed)...")
+        try:
+            from llm_router import route_and_generate
+            response_compressed, router_metadata = route_and_generate(compressed_text)
+            
+            # Estimate impact for routed model (since we don't get full impact obj from router yet)
+            # For now, we'll create a dummy impact object for logging consistency
+            impact_compressed = {
+                "energy_kwh": "N/A", 
+                "carbon_kgco2eq": "N/A",
+                "input_tokens": len(compressed_text) // 4,
+                "output_tokens": len(response_compressed) // 4
+            }
+            
             print("Compressed Response generated.")
-            print(f"Energy: {impact_compressed['energy_kwh']} kWh")
-            print(f"Carbon: {impact_compressed['carbon_kgco2eq']} kgCO2eq")
+            print(f"Routed Model: {router_metadata['provider']} {router_metadata['selected_model']}")
             print(f"\n[Compressed Response]:\n{response_compressed}\n")
-        else:
-            print("Failed to generate compressed response.")
+            
+        except ImportError:
+            print("Error: Could not import llm_router. Make sure it is in the same directory.")
+            sys.exit(1)
+        except Exception as e:
+            print(f"Failed to generate compressed response: {e}")
             sys.exit(1)
         
         if response_original and response_compressed:
@@ -241,6 +301,7 @@ if __name__ == "__main__":
             print(f"Original:   {impact_original['carbon_kgco2eq']} kgCO2eq")
             print(f"Compressed: {impact_compressed['carbon_kgco2eq']} kgCO2eq")
             
+            savings = 0.0
             try:
                 orig_carbon = float(impact_original['carbon_kgco2eq'])
                 comp_carbon = float(impact_compressed['carbon_kgco2eq'])
@@ -250,6 +311,18 @@ if __name__ == "__main__":
                 pass
 
             print("\n(Note: Evaluation performed using absolute grading 1-10 with Groq Llama3 as judge)")
+            
+            # Log details
+            log_details(
+                result['origin_tokens'],
+                result['compressed_tokens'],
+                result['rate'],
+                impact_original,
+                impact_compressed,
+                rating_original,
+                rating_compressed,
+                savings
+            )
             
     except Exception:
         import traceback

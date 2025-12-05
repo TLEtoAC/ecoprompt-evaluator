@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 # Import your existing logic
 # Ensure compress_prompt.py is in the same directory or PYTHONPATH
 try:
-    from compress_prompt import compress_text, generate_gemini_response, get_groq_rating, get_impact
+    from compress_prompt import compress_text, generate_gemini_response, get_groq_rating, get_impact, log_details
 except ImportError:
     print("Error: Could not import from compress_prompt.py. Make sure it is in the same directory.")
     sys.exit(1)
@@ -93,7 +93,7 @@ async def evaluate_prompt(request: PromptRequest):
             winner = "compressed"
 
         # Construct Response
-        return {
+        response_data = {
             "display": {
                 "original_prompt": prompt,
                 "compressed_prompt": compressed_text,
@@ -113,6 +113,45 @@ async def evaluate_prompt(request: PromptRequest):
                 "notes": f"Compression Rate: {compression_result['rate']:.2f}, Origin Tokens: {compression_result['origin_tokens']}, Compressed Tokens: {compression_result['compressed_tokens']}"
             }
         }
+
+        # Calculate savings for logging
+        savings = 0.0
+        try:
+            orig_c = float(impact_original.get('carbon_kgco2eq', 0))
+            comp_c = float(impact_compressed.get('carbon_kgco2eq', 0))
+            savings = orig_c - comp_c
+        except:
+            pass
+
+        # Prepare logging details
+        nemo_output = router_metadata.get('complexity_score', 'N/A')
+        decided_llm = router_metadata.get('selected_model', 'N/A')
+        
+        # Determine verdict
+        if compression_result['rate'] >= 1.0:
+            compression_verdict = "Skipped (Ratio <= 1)"
+        else:
+            compression_verdict = "Compressed"
+
+        # Log details
+        try:
+            log_details(
+                compression_result['origin_tokens'],
+                compression_result['compressed_tokens'],
+                compression_result['rate'],
+                impact_original,
+                impact_compressed,
+                rating_original,
+                rating_compressed,
+                savings,
+                nemo_output=nemo_output,
+                decided_llm=decided_llm,
+                compression_verdict=compression_verdict
+            )
+        except Exception as log_err:
+            print(f"Logging failed: {log_err}")
+
+        return response_data
 
     except Exception as e:
         import traceback

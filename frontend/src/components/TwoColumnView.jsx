@@ -2,6 +2,7 @@ import React from 'react';
 import { FileText, Zap } from 'lucide-react';
 
 const TwoColumnView = ({ data }) => {
+
   if (!data) return null;
 
   const { original_prompt, compressed_prompt, original_response, compressed_response } = data;
@@ -44,7 +45,7 @@ const TwoColumnView = ({ data }) => {
 
           {data.router_metadata && (
             <div className="mb-4 bg-teal-50 border border-teal-100 rounded-lg p-3 text-xs">
-              <div className="flex justify-between items-center mb-1">
+              <div className="flex justify-between items-center mb-2">
                 <span className="text-teal-600 font-medium">Complexity:</span>
                 <span className={`font-bold px-2 py-0.5 rounded ${
                   data.router_metadata.complexity_level === 'HIGH' ? 'bg-red-100 text-red-700' :
@@ -54,6 +55,33 @@ const TwoColumnView = ({ data }) => {
                   {data.router_metadata.complexity_level} ({data.router_metadata.complexity_score.toFixed(2)})
                 </span>
               </div>
+              
+              {/* Inline Scores */}
+              {data.router_metadata.analysis_details && (
+                <div className="grid grid-cols-2 gap-2 mb-3 bg-white/50 p-2 rounded border border-teal-100">
+                   <div className="flex justify-between">
+                     <span className="text-gray-500">Reasoning</span>
+                     <span className="font-mono font-bold">{(data.router_metadata.analysis_details.reasoning * 100).toFixed(0)}%</span>
+                   </div>
+                   <div className="flex justify-between">
+                     <span className="text-gray-500">Creativity</span>
+                     <span className="font-mono font-bold">{(data.router_metadata.analysis_details.creativity_scope * 100).toFixed(0)}%</span>
+                   </div>
+                   <div className="flex justify-between">
+                     <span className="text-gray-500">Domain</span>
+                     <span className="font-mono font-bold">{(data.router_metadata.analysis_details.domain_knowledge * 100).toFixed(0)}%</span>
+                   </div>
+                   <div className="flex justify-between">
+                     <span className="text-gray-500">Context</span>
+                     <span className="font-mono font-bold">{(data.router_metadata.analysis_details.contextual_knowledge * 100).toFixed(0)}%</span>
+                   </div>
+                   <div className="flex justify-between col-span-2 border-t border-teal-100 pt-1 mt-1">
+                     <span className="text-gray-500">Constraints</span>
+                     <span className="font-mono font-bold">{(data.router_metadata.analysis_details.constraint_ct * 100).toFixed(0)}%</span>
+                   </div>
+                </div>
+              )}
+
               <div className="flex justify-between items-center">
                 <span className="text-teal-600 font-medium">Model:</span>
                 <span className="text-gray-700 font-mono">

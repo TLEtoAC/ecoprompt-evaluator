@@ -1,0 +1,75 @@
+[2025-12-05 12:22:05]
+Original Tokens: 602
+Compressed Tokens: 602
+Compression Rate: 1.0000
+Original Carbon: 0.0003742685891591662 kgCO2eq
+Compressed Carbon: 0.0003483717693567202 kgCO2eq
+Carbon Savings: 0.000026 kgCO2eq
+Original Rating: 1/10
+Compressed Rating: 1/10
+----------------------------------------
+[2025-12-05 17:53:06]
+Original Tokens: 8
+Compressed Tokens: 8
+Compression Rate: 1.0000
+Verdict: Skipped (Ratio <= 1)
+Nemo Output: 0.07901
+Decided LLM: llama-3.1-8b-instant
+Original Carbon: 2.7276443446079486e-05 kgCO2eq
+Compressed Carbon: N/A kgCO2eq
+Carbon Savings: 0.000000 kgCO2eq
+Original Rating: 8/10
+Compressed Rating: 8/10
+----------------------------------------
+[2025-12-05 18:26:26]
+Original Tokens: 8
+Compressed Tokens: 8
+Compression Rate: 1.0000
+Verdict: Skipped (Ratio <= 1)
+Nemo Output: 0.11278
+Decided LLM: llama-3.1-8b-instant
+Original Carbon: 0.000918680944502977 kgCO2eq
+Compressed Carbon: N/A kgCO2eq
+Carbon Savings: 0.000000 kgCO2eq
+Original Rating: 9/10
+Compressed Rating: 9/10
+----------------------------------------
+[2025-12-05 18:47:25]
+Original Tokens: 42
+Compressed Tokens: 42
+Compression Rate: 1.0000
+Verdict: Skipped (Ratio <= 1)
+Nemo Output: 0.201
+Decided LLM: gemini-2.5-flash-lite
+Original Carbon: 0.0009662093904417428 kgCO2eq
+Compressed Carbon: N/A kgCO2eq
+Carbon Savings: 0.000000 kgCO2eq
+Original Rating: 9/10
+Compressed Rating: 9/10
+----------------------------------------
+[2025-12-05 18:54:20]
+Original Tokens: 226
+Compressed Tokens: 226
+Compression Rate: 1.0000
+Verdict: Skipped (Ratio <= 1)
+Nemo Output: 0.50482
+Decided LLM: gemini-2.5-flash
+Original Carbon: 0.014455604758010419 kgCO2eq
+Compressed Carbon: N/A kgCO2eq
+Carbon Savings: 0.000000 kgCO2eq
+Original Rating: 9/10
+Compressed Rating: 9/10
+----------------------------------------
+[2025-12-05 19:03:18]
+Original Tokens: 226
+Compressed Tokens: 226
+Compression Rate: 1.0000
+Verdict: Skipped (Ratio <= 1)
+Nemo Output: 0.50482
+Decided LLM: gemini-2.5-flash
+Original Carbon: 0.01356226041790681 kgCO2eq
+Compressed Carbon: N/A kgCO2eq
+Carbon Savings: 0.000000 kgCO2eq
+Original Rating: 9/10
+Compressed Rating: 9/10
+----------------------------------------

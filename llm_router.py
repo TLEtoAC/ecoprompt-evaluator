@@ -86,15 +86,15 @@ def route_and_generate(prompt):
     provider = ""
     
     if complexity_level == "LOW":
-        selected_model = "llama-3.1-8b-instant"
-        provider = "Groq"
-        response = call_groq(selected_model, prompt)
+        selected_model = "gemini-2.5-flash-lite"
+        provider = "Gemini"
+        response = call_gemini(selected_model, prompt)
     elif complexity_level == "MEDIUM":
-        selected_model = "llama-3.3-70b-versatile"
-        provider = "Groq"
-        response = call_groq(selected_model, prompt)
+        selected_model = "gemini-2.5-flash"
+        provider = "Gemini"
+        response = call_gemini(selected_model, prompt)
     else: # HIGH
-        selected_model = "gemini-2.0-flash-exp" # Using flash as requested, verify model name
+        selected_model = "gemini-2.5-pro"
         provider = "Gemini"
         response = call_gemini(selected_model, prompt)
 
