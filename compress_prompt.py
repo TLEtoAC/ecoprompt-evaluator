@@ -29,7 +29,7 @@ def compress_text(prompt, verbose=True):
         token_count = len(prompt) // 4
     
     slope = 9.5 / 8000
-    ratio = 2.5 + (token_count - 2000) * slope
+    ratio = 2.5 + (token_count-2000) * slope
     
     if ratio < 1.0:
         if verbose:

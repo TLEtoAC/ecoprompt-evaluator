@@ -1,6 +1,7 @@
 export const evaluatePrompt = async (prompt) => {
   try {
-    const response = await fetch('http://localhost:8000/evaluate', {
+    const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+    const response = await fetch(`${baseUrl}/evaluate`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

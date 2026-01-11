@@ -229,3 +229,55 @@ Carbon Savings: 0.000001 kgCO2eq
 Original Rating: 8/10
 Compressed Rating: 8/10
 ----------------------------------------
+[2026-01-11 12:05:09]
+Original Tokens: 8
+Compressed Tokens: 8
+Compression Rate: 1.0000
+Verdict: Skipped (Ratio <= 1)
+Nemo Output: 0.32388
+Decided LLM: gemini-1.5-flash
+Original Carbon: 2.590271106422774e-05 kgCO2eq
+Compressed Carbon: 2.117705033444208e-05 kgCO2eq
+Carbon Savings: 0.000005 kgCO2eq
+Original Rating: 8/10
+Compressed Rating: 8/10
+----------------------------------------
+[2026-01-11 17:51:59]
+Original Tokens: 7
+Compressed Tokens: 7
+Compression Rate: 1.0000
+Verdict: Skipped (Ratio <= 1)
+Nemo Output: 0.10696
+Decided LLM: gemini-1.5-flash-8b
+Original Carbon: 1.1332436090599635e-05 kgCO2eq
+Compressed Carbon: 9.977648715265982e-06 kgCO2eq
+Carbon Savings: 0.000001 kgCO2eq
+Original Rating: 8/10
+Compressed Rating: 8/10
+----------------------------------------
+[2026-01-11 17:54:49]
+Original Tokens: 1411
+Compressed Tokens: 679
+Compression Rate: 0.5000
+Verdict: Compressed
+Nemo Output: 0.27428
+Decided LLM: gemini-1.5-flash-8b
+Original Carbon: 0.0006616755031674604 kgCO2eq
+Compressed Carbon: 0.0003596026047175454 kgCO2eq
+Carbon Savings: 0.000302 kgCO2eq
+Original Rating: 9/10
+Compressed Rating: 8/10
+----------------------------------------
+[2026-01-11 18:13:21]
+Original Tokens: 7
+Compressed Tokens: 7
+Compression Rate: 1.0000
+Verdict: Skipped (Ratio <= 1)
+Nemo Output: 0.10418
+Decided LLM: gemini-1.5-flash-8b
+Original Carbon: 0.00016420468621072942 kgCO2eq
+Compressed Carbon: 0.00014925747976101965 kgCO2eq
+Carbon Savings: 0.000015 kgCO2eq
+Original Rating: 9/10
+Compressed Rating: 9/10
+----------------------------------------
