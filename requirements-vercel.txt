@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+pydantic
+python-dotenv
+google-generativeai
+google-genai
+ecologits
+tabulate
+llmlingua
+groq
+torch
+numpy
+transformers
+huggingface_hub

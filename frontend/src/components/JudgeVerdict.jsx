@@ -19,35 +19,40 @@ const JudgeVerdict = ({ judgeData }) => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto mb-8">
-      <div className={`rounded-xl border p-6 ${getWinnerColor()} transition-all`}>
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-2 bg-white rounded-lg shadow-sm">
+    <div className="h-full">
+      <div className={`h-full rounded-2xl border p-6 ${getWinnerColor()} transition-all flex flex-col`}>
+        <div className="flex items-center gap-3 mb-6">
+          <div className="p-2.5 bg-white/80 rounded-xl shadow-sm backdrop-blur-sm">
             <Gavel className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-lg font-bold uppercase tracking-wide">Judge's Verdict</h3>
-            <p className="text-sm opacity-80 font-medium">{getWinnerText()}</p>
+            <h3 className="text-sm font-bold uppercase tracking-widest opacity-70">LLM-as-a-Judge</h3>
+            <p className="text-lg font-bold">{getWinnerText()}</p>
           </div>
-          <div className="ml-auto flex gap-4">
-            <div className="flex flex-col items-end">
-              <span className="text-xs uppercase opacity-60 font-bold">Original Score</span>
-              <span className="text-2xl font-bold">{score_original}/10</span>
+          {winner !== 'equal' && (
+            <div className="ml-auto">
+              <Trophy className="w-8 h-8 opacity-20" />
             </div>
-            <div className="w-px bg-current opacity-20" />
-            <div className="flex flex-col items-end">
-              <span className="text-xs uppercase opacity-60 font-bold">Compressed Score</span>
-              <span className="text-2xl font-bold">{score_compressed}/10</span>
-            </div>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-4 mb-6">
+          <div className="bg-white/50 rounded-xl p-4 text-center backdrop-blur-sm border border-white/20">
+            <div className="text-[10px] uppercase font-bold opacity-60 mb-1">Original</div>
+            <div className="text-3xl font-bold tracking-tight">{score_original}<span className="text-sm text-gray-400 font-medium">/10</span></div>
+          </div>
+          <div className="bg-white/50 rounded-xl p-4 text-center backdrop-blur-sm border border-white/20">
+            <div className="text-[10px] uppercase font-bold opacity-60 mb-1">Compressed</div>
+            <div className="text-3xl font-bold tracking-tight">{score_compressed}<span className="text-sm text-gray-400 font-medium">/10</span></div>
           </div>
         </div>
 
-        <div className="bg-white/50 rounded-lg p-4 backdrop-blur-sm">
-          <h4 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider mb-2 opacity-70">
-            <AlertCircle className="w-4 h-4" />
-            Explanation
+        <div className="bg-white/60 rounded-xl p-5 backdrop-blur-sm border border-white/30 flex-1">
+          <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider mb-3 opacity-60">
+            <AlertCircle className="w-3.5 h-3.5" />
+            Verdict Explanation
           </h4>
-          <p className="text-sm whitespace-pre-wrap leading-relaxed">
+          <p className="text-sm leading-relaxed opacity-90">
             {explanation}
           </p>
         </div>

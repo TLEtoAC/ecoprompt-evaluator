@@ -49,13 +49,20 @@ async def evaluate_prompt(request: PromptRequest):
         compression_result = compress_text(prompt, verbose=False)
         compressed_text = compression_result['compressed_prompt']
 
-        # 2. Generate Original Response (Gemini)
-        print("Generating original response (Gemini)...")
+        # 2. Generate Original Response (Gemini with Groq Fallback)
+        print("Generating original response...")
         response_obj_original = generate_gemini_response(prompt)
         if not response_obj_original:
             raise HTTPException(status_code=500, detail="Failed to generate original response")
         
-        response_original = response_obj_original.text
+        # Handle text extraction for both Gemini and Groq objects
+        if hasattr(response_obj_original, 'text'):
+            response_original = response_obj_original.text
+        elif hasattr(response_obj_original, 'choices'):
+            response_original = response_obj_original.choices[0].message.content
+        else:
+            response_original = str(response_obj_original)
+
         impact_original = get_impact(response_obj_original)
         print(f"DEBUG: impact_original = {impact_original}")
 
@@ -92,7 +99,25 @@ async def evaluate_prompt(request: PromptRequest):
         elif rating_compressed > rating_original:
             winner = "compressed"
 
-        # Construct Response
+        # Calculate savings for logging
+        savings = 0.0
+        try:
+            orig_c = float(impact_original.get('carbon_kgco2eq', 0))
+            comp_c = float(impact_compressed.get('carbon_kgco2eq', 0))
+            savings = orig_c - comp_c
+        except:
+            pass
+        
+        # Prepare logging details
+        nemo_output = router_metadata.get('complexity_score', 'N/A')
+        decided_llm = router_metadata.get('selected_model', 'N/A')
+        
+        # Determine verdict
+        if compression_result['rate'] >= 1.0:
+            compression_verdict = "Skipped (Ratio <= 1)"
+        else:
+            compression_verdict = "Compressed"
+
         response_data = {
             "display": {
                 "original_prompt": prompt,
@@ -109,29 +134,23 @@ async def evaluate_prompt(request: PromptRequest):
                 "score_compressed": rating_compressed,
                 "winner": winner
             },
+            "logging_info": {
+                "origin_tokens": compression_result['origin_tokens'],
+                "compressed_tokens": compression_result['compressed_tokens'],
+                "rate": compression_result['rate'],
+                "impact_original": impact_original,
+                "impact_compressed": impact_compressed,
+                "rating_original": rating_original,
+                "rating_compressed": rating_compressed,
+                "savings": savings,
+                "nemo_output": nemo_output,
+                "decided_llm": decided_llm,
+                "compression_verdict": compression_verdict
+            },
             "debug": {
                 "notes": f"Compression Rate: {compression_result['rate']:.2f}, Origin Tokens: {compression_result['origin_tokens']}, Compressed Tokens: {compression_result['compressed_tokens']}"
             }
         }
-
-        # Calculate savings for logging
-        savings = 0.0
-        try:
-            orig_c = float(impact_original.get('carbon_kgco2eq', 0))
-            comp_c = float(impact_compressed.get('carbon_kgco2eq', 0))
-            savings = orig_c - comp_c
-        except:
-            pass
-
-        # Prepare logging details
-        nemo_output = router_metadata.get('complexity_score', 'N/A')
-        decided_llm = router_metadata.get('selected_model', 'N/A')
-        
-        # Determine verdict
-        if compression_result['rate'] >= 1.0:
-            compression_verdict = "Skipped (Ratio <= 1)"
-        else:
-            compression_verdict = "Compressed"
 
         # Log details
         try:
