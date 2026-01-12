@@ -6,12 +6,16 @@ import DetailedComparison from './components/DetailedComparison';
 import JudgeVerdict from './components/JudgeVerdict';
 import DebugPanel from './components/DebugPanel';
 import { evaluatePrompt } from './api';
+import DocumentationModal from './components/DocumentationModal';
+import AboutModal from './components/AboutModal'; // Import the new modal
 import { Sparkles } from 'lucide-react';
 
 function App() {
   const [data, setData] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [showDocs, setShowDocs] = useState(false);
+  const [showAbout, setShowAbout] = useState(false);
 
   const handlePromptSubmit = async (prompt) => {
     setIsLoading(true);
@@ -30,6 +34,10 @@ function App() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-teal-50/30 to-slate-100 flex flex-col font-sans text-slate-900 selection:bg-teal-100 selection:text-teal-900">
+      {/* Modals */}
+      <DocumentationModal isOpen={showDocs} onClose={() => setShowDocs(false)} />
+      <AboutModal isOpen={showAbout} onClose={() => setShowAbout(false)} />
+
       {/* Header */}
       <header className="sticky top-0 z-40 w-full glass-panel border-b border-slate-200/60">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
@@ -42,8 +50,18 @@ function App() {
             </h1>
           </div>
           <div className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-500">
-            <span className="hover:text-teal-600 transition-colors cursor-pointer">Documentation</span>
-            <span className="hover:text-teal-600 transition-colors cursor-pointer">About</span>
+            <button
+              onClick={() => setShowDocs(true)}
+              className="hover:text-teal-600 transition-colors cursor-pointer"
+            >
+              Documentation
+            </button>
+            <button
+              onClick={() => setShowAbout(true)}
+              className="hover:text-teal-600 transition-colors cursor-pointer"
+            >
+              About
+            </button>
             <div className="bg-slate-100 px-3 py-1 rounded-full text-xs font-mono text-slate-400">v2.0.0</div>
           </div>
         </div>
