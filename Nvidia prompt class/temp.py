@@ -1,8 +1,9 @@
+import json
 import numpy as np
 import torch
 import torch.nn as nn
-from huggingface_hub import PyTorchModelHubMixin
-from transformers import AutoConfig, AutoModel, AutoTokenizer
+from huggingface_hub import PyTorchModelHubMixin, hf_hub_download
+from transformers import AutoModel, AutoTokenizer
 
 
 class MeanPooling(nn.Module):
@@ -181,15 +182,24 @@ class CustomModel(nn.Module, PyTorchModelHubMixin):
 
 
 def load_model():
-    config = AutoConfig.from_pretrained("nvidia/prompt-task-and-complexity-classifier")
+    # AutoConfig.from_pretrained fails on transformers >=5.x because
+    # nvidia/prompt-task-and-complexity-classifier has no `model_type` in config.json.
+    # Load config.json directly as a plain dict instead.
+    config_path = hf_hub_download(
+        repo_id="nvidia/prompt-task-and-complexity-classifier",
+        filename="config.json"
+    )
+    with open(config_path, "r") as f:
+        config = json.load(f)
+
     tokenizer = AutoTokenizer.from_pretrained(
         "nvidia/prompt-task-and-complexity-classifier"
     )
     model = CustomModel(
-        target_sizes=config.target_sizes,
-        task_type_map=config.task_type_map,
-        weights_map=config.weights_map,
-        divisor_map=config.divisor_map,
+        target_sizes=config["target_sizes"],
+        task_type_map=config["task_type_map"],
+        weights_map=config["weights_map"],
+        divisor_map=config["divisor_map"],
     ).from_pretrained("nvidia/prompt-task-and-complexity-classifier")
     model.eval()
     return model, tokenizer
